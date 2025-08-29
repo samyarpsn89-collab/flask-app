@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAMYAR Admin — Interest</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--line:#1f2937;--muted:#334155;--text:#e2e8f0;--brand:#2563eb;--link:#93c5fd}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    .container{max-width:720px;margin:0 auto;padding:24px}
+    input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--muted);background:var(--card);color:var(--text)}
+    .btn{margin-top:10px;background:var(--brand);border:none;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .btn:hover{background:#1d4ed8}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}
+    table{width:100%;border-collapse:collapse;margin-top:10px;display:block;overflow:auto}
+    th,td{border-bottom:1px solid var(--muted);padding:8px;white-space:nowrap}
+    a{color:var(--link)}
+
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;background:#0c1325;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px;z-index:50}
+    .bottom-nav a{color:var(--link);text-decoration:none;font-size:13px;padding:8px 10px;border-radius:8px}
+    .bottom-nav a.active{background:#1f2937;color:#fff}
+    @media (max-width:768px){ body{padding-bottom:70px} }
+
+    @media (max-width:600px){
+      .container{padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Interest Calculator</h1>
+    <div class="card">
+      <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <div><label>Principal</label><input id="p" placeholder="e.g. 1000000"></div>
+        <div><label>Monthly rate (%)</label><input id="r" placeholder="e.g. 3"></div>
+        <div><label>Months</label><input id="m" placeholder="e.g. 12"></div>
+        <div><label>Type</label>
+          <select id="t">
+            <option value="compound">Compound</option>
+            <option value="simple">Simple</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn" onclick="calc()">Calculate</button>
+      <p id="sum"></p>
+      <table>
+        <thead><tr><th>Month</th><th>Interest</th><th>Balance</th></tr></thead>
+        <tbody id="tb"></tbody>
+      </table>
+    </div>
+    <a href="/">Back</a>
+  </div>
+  <nav class="bottom-nav">
+    <a href="/">Home</a>
+    <a href="/calculator">Calc</a>
+    <a href="/drawing">Draw</a>
+    <a href="/student">Students</a>
+    <a href="/fibonacci">Tools</a>
+  </nav>
+  <script>
+    async function calc(){
+      const body={principal:document.getElementById('p').value.trim(),interest_rate:document.getElementById('r').value.trim(),months:document.getElementById('m').value.trim(),interest_type:document.getElementById('t').value};
+      const r = await fetch('/interest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const data = await r.json();
+      const tb=document.getElementById('tb'); const sum=document.getElementById('sum');
+      if(!r.ok){sum.textContent='Error: '+(data.error||'Unknown');tb.innerHTML='';return}
+      sum.textContent=`Total interest: ${data.total_interest} — Final amount: ${data.final_amount}`;
+      tb.innerHTML='';
+      data.results.forEach(row=>{const tr=document.createElement('tr');tr.innerHTML=`<td>${row.month}</td><td>${row.interest}</td><td>${row.balance}</td>`;tb.appendChild(tr)});
+    }
+  </script>
+</body>
+</html>

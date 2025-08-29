@@ -1,0 +1,4 @@
+Flask>=3.0.0,<4
+Pillow>=10.0.0,<11
+gunicorn>=21.2,<22
+pyngrok>=7.1.0,<8  # optional; only needed if USE_NGROK=1

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAMYAR Admin — Fibonacci</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--line:#1f2937;--muted:#334155;--text:#e2e8f0;--brand:#2563eb;--link:#93c5fd}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    .container{max-width:720px;margin:0 auto;padding:24px}
+    input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--muted);background:var(--card);color:var(--text)}
+    .btn{margin-top:10px;background:var(--brand);border:none;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .btn:hover{background:#1d4ed8}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}
+    ul{padding-left:20px}
+    a{color:var(--link)}
+
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;background:#0c1325;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px;z-index:50}
+    .bottom-nav a{color:var(--link);text-decoration:none;font-size:13px;padding:8px 10px;border-radius:8px}
+    .bottom-nav a.active{background:#1f2937;color:#fff}
+    @media (max-width:768px){ body{padding-bottom:70px} }
+
+    @media (max-width:480px){
+      .container{padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Fibonacci Sequence</h1>
+    <div class="card">
+      <input id="n" placeholder="Count (e.g. 10)" />
+      <button class="btn" onclick="gen()">Generate</button>
+      <p><a id="dl" href="#" style="display:none">Download CSV</a></p>
+      <ul id="list"></ul>
+    </div>
+    <a href="/">Back</a>
+  </div>
+  <nav class="bottom-nav">
+    <a href="/">Home</a>
+    <a href="/calculator">Calc</a>
+    <a href="/drawing">Draw</a>
+    <a href="/student">Students</a>
+    <a href="/fibonacci" class="active">Tools</a>
+  </nav>
+  <script>
+    async function gen(){
+      const n = document.getElementById('n').value.trim();
+      const list = document.getElementById('list');
+      const dl = document.getElementById('dl');
+      list.innerHTML='...'; dl.style.display='none';
+      const r = await fetch('/fibonacci',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({n})});
+      const data = await r.json();
+      if(!r.ok){list.innerHTML='<li style="color:#fca5a5">'+(data.error||'Error')+'</li>';return}
+      list.innerHTML=''; data.sequence.forEach((x,i)=>{const li=document.createElement('li');li.textContent=`${i+1}: ${x}`;list.appendChild(li)});
+      dl.href = '/download_fibonacci/'+data.sequence.length; dl.style.display='inline-block';
+    }
+  </script>
+</body>
+</html>

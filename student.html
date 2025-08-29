@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAMYAR Admin — Students</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--line:#1f2937;--muted:#334155;--text:#e2e8f0;--brand:#2563eb;--danger:#dc2626;--link:#93c5fd}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    .container{max-width:1100px;margin:0 auto;padding:24px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin:16px 0}
+    input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--muted);background:var(--card);color:var(--text);margin-top:6px}
+    .row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+    .btn{margin-top:10px;background:var(--brand);border:none;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .btn:hover{background:#1d4ed8}
+    table{width:100%;border-collapse:collapse;margin-top:10px;display:block;overflow:auto}
+    thead{position:sticky;top:0;background:#0c1325}
+    th,td{border-bottom:1px solid var(--muted);padding:8px;white-space:nowrap}
+    .danger{background:var(--danger)}
+    a{color:var(--link)}
+
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;background:#0c1325;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px;z-index:50}
+    .bottom-nav a{color:var(--link);text-decoration:none;font-size:13px;padding:8px 10px;border-radius:8px}
+    .bottom-nav a.active{background:#1f2937;color:#fff}
+    @media (max-width:768px){ body{padding-bottom:70px} }
+
+    @media (max-width:600px){
+      th:nth-child(n+6), td:nth-child(n+6){display:none}
+      .container{padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Students</h1>
+    <div class="card">
+      <div class="row">
+        <div><label>First name</label><input id="first" placeholder="e.g. Ali"></div>
+        <div><label>Last name</label><input id="last" placeholder="e.g. Rezaei"></div>
+        <div><label>Age</label><input id="age" placeholder="e.g. 15"></div>
+        <div><label>Grade</label><input id="grade" placeholder="e.g. 9th"></div>
+        <div><label>Father name</label><input id="father_name" placeholder="e.g. Hossein"></div>
+        <div><label>Mother name</label><input id="mother_name" placeholder="e.g. Sara"></div>
+        <div><label>Birth place</label><input id="birth_place" placeholder="e.g. Tehran"></div>
+        <div><label>National ID</label><input id="national_id" placeholder="10 digits"></div>
+        <div style="grid-column: span 2"><label>Address</label><input id="address" placeholder="e.g. Tehran, ..."></div>
+        <div style="grid-column: span 2"><label>Email</label><input id="email" placeholder="e.g. user@example.com"></div>
+      </div>
+      <button class="btn" onclick="add()">Add</button>
+      <ul id="errs" style="color:#fca5a5"></ul>
+    </div>
+
+    <div class="card">
+      <h3>List</h3>
+      <table>
+        <thead><tr><th>First</th><th>Last</th><th>Age</th><th>Grade</th><th>Father</th><th>Mother</th><th>Birth place</th><th>National ID</th><th>Address</th><th>Email</th><th></th></tr></thead>
+        <tbody id="tb">
+          {% for s in students %}
+          <tr data-id="{{ s.id }}"><td>{{ s.first_name }}</td><td>{{ s.last_name }}</td><td>{{ s.age }}</td><td>{{ s.grade }}</td><td>{{ s.father_name }}</td><td>{{ s.mother_name }}</td><td>{{ s.birth_place }}</td><td>{{ s.national_id }}</td><td>{{ s.address }}</td><td>{{ s.email }}</td><td><button class="btn danger" onclick="delRow('{{ s.id }}', this)">Delete</button></td></tr>
+          {% else %}
+          <tr><td colspan="11">No items.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <a href="/">Back</a>
+  </div>
+  <nav class="bottom-nav">
+    <a href="/">Home</a>
+    <a href="/calculator">Calc</a>
+    <a href="/drawing">Draw</a>
+    <a href="/student" class="active">Students</a>
+    <a href="/fibonacci">Tools</a>
+  </nav>
+  <script>
+    async function add(){
+      const data={
+        first_name:document.getElementById('first').value.trim(),
+        last_name:document.getElementById('last').value.trim(),
+        age:document.getElementById('age').value.trim(),
+        grade:document.getElementById('grade').value.trim(),
+        address:document.getElementById('address').value.trim(),
+        email:document.getElementById('email').value.trim(),
+        father_name:document.getElementById('father_name').value.trim(),
+        mother_name:document.getElementById('mother_name').value.trim(),
+        birth_place:document.getElementById('birth_place').value.trim(),
+        national_id:document.getElementById('national_id').value.trim()
+      };
+      const r = await fetch('/student',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+      const out = await r.json();
+      const errs = document.getElementById('errs');
+      errs.innerHTML='';
+      if(!r.ok){(out.errors||[out.error||'Error']).forEach(e=>{const li=document.createElement('li');li.textContent=e;errs.appendChild(li)});return}
+      const s=out.student; const tr=document.createElement('tr');
+      tr.setAttribute('data-id', s.id);
+      tr.innerHTML=`<td>${s.first_name}</td><td>${s.last_name}</td><td>${s.age}</td><td>${s.grade}</td><td>${s.father_name}</td><td>${s.mother_name}</td><td>${s.birth_place}</td><td>${s.national_id}</td><td>${s.address}</td><td>${s.email}</td><td><button class=\"btn danger\" onclick=\"delRow('${s.id}', this)\">Delete</button></td>`;
+      document.getElementById('tb').appendChild(tr);
+    }
+    async function delRow(id, btn){
+      const r = await fetch('/delete_student/'+id,{method:'DELETE'});
+      if(r.ok){btn.closest('tr').remove()}
+    }
+  </script>
+</body>
+</html>

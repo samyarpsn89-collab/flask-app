@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SAMYAR Admin — Drawing</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--line:#334155;--text:#e2e8f0;--brand:#2563eb;--link:#93c5fd}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+    .container{max-width:980px;margin:0 auto;padding:24px}
+    canvas{background:var(--card);border:1px dashed var(--line);border-radius:12px;touch-action:none;max-width:100%;height:auto}
+    .btn{background:var(--brand);border:none;color:#fff;padding:10px 14px;border-radius:8px;cursor:pointer;margin:6px 8px 0 0}
+    .btn:hover{background:#1d4ed8}
+    .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+    .chip{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#0b1220;color:var(--text);cursor:pointer}
+    .chip.active{background:#1f2937}
+    input[type=color]{width:40px;height:40px;border:none;border-radius:8px;background:#0b1220}
+    input[type=range]{width:140px}
+    a{color:var(--link)}
+
+    .bottom-nav{position:fixed;left:0;right:0;bottom:0;background:#0c1325;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 6px;z-index:50}
+    .bottom-nav a{color:var(--link);text-decoration:none;font-size:13px;padding:8px 10px;border-radius:8px}
+    .bottom-nav a.active{background:#1f2937;color:#fff}
+    @media (max-width:768px){ body{padding-bottom:70px} }
+
+    @media (max-width:600px){
+      .container{padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Canvas</h1>
+
+    <div class="toolbar">
+      <span>Tool:</span>
+      <button class="chip" id="penBtn" onclick="setTool('pen')">Pen</button>
+      <button class="chip" id="markerBtn" onclick="setTool('marker')">Marker</button>
+      <button class="chip" id="eraserBtn" onclick="setTool('eraser')">Eraser</button>
+
+      <span style="margin-right:14px">Color:</span>
+      <input type="color" id="color" value="#93c5fd" onchange="setColor(this.value)" />
+
+      <span style="margin-right:14px">Size:</span>
+      <input type="range" id="size" min="1" max="50" value="4" oninput="setSize(this.value)" />
+
+      <button class="btn" onclick="clr()">Clear</button>
+      <button class="btn" onclick="dl()">Download</button>
+    </div>
+
+    <div style="width:100%;overflow:auto">
+      <canvas id="c" width="900" height="520"></canvas>
+    </div>
+
+    <p id="msg"></p>
+    <a href="/">Back</a>
+  </div>
+  <nav class="bottom-nav">
+    <a href="/">Home</a>
+    <a href="/calculator">Calc</a>
+    <a href="/drawing" class="active">Draw</a>
+    <a href="/student">Students</a>
+    <a href="/fibonacci">Tools</a>
+  </nav>
+  <script>
+    const cv = document.getElementById('c');
+    const ctx = cv.getContext('2d');
+
+    // State
+    let tool = 'pen';
+    let drawing = false;
+    let cur = {x:0, y:0};
+    let color = '#93c5fd';
+    let size = 4;
+
+    function applyStyle(){
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if(tool === 'pen'){
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = size;
+        ctx.globalAlpha = 1.0;
+      } else if(tool === 'marker'){
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = Math.max(size * 2, 8);
+        ctx.globalAlpha = 0.35;
+      } else if(tool === 'eraser'){
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.lineWidth = Math.max(size * 2, 12);
+        ctx.globalAlpha = 1.0;
+      }
+    }
+
+    function setTool(t){
+      tool = t; applyStyle();
+      document.querySelectorAll('.chip').forEach(el=>el.classList.remove('active'));
+      if(t==='pen') document.getElementById('penBtn').classList.add('active');
+      if(t==='marker') document.getElementById('markerBtn').classList.add('active');
+      if(t==='eraser') document.getElementById('eraserBtn').classList.add('active');
+    }
+    function setColor(c){ color = c; applyStyle(); }
+    function setSize(s){ size = parseInt(s||"4",10); applyStyle(); }
+
+    function getPos(e){
+      const r=cv.getBoundingClientRect();
+      if(e.touches && e.touches[0]){
+        return {x:e.touches[0].clientX - r.left, y:e.touches[0].clientY - r.top};
+      }
+      return {x:e.clientX - r.left, y:e.clientY - r.top};
+    }
+
+    function startDraw(e){ drawing=true; cur=getPos(e); e.preventDefault(); }
+    function moveDraw(e){
+      if(!drawing) return; const n=getPos(e); applyStyle();
+      ctx.beginPath(); ctx.moveTo(cur.x, cur.y); ctx.lineTo(n.x, n.y); ctx.stroke(); cur=n; e.preventDefault();
+    }
+    function endDraw(){ drawing=false; }
+
+    // Mouse
+    cv.addEventListener('mousedown', startDraw);
+    cv.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    // Touch
+    cv.addEventListener('touchstart', startDraw, {passive:false});
+    cv.addEventListener('touchmove', moveDraw, {passive:false});
+    window.addEventListener('touchend', endDraw, {passive:false});
+
+    function clr(){ ctx.clearRect(0,0,cv.width,cv.height); }
+
+    async function dl(){
+      const msg = document.getElementById('msg');
+      msg.textContent='Preparing...';
+      const dataUrl=cv.toDataURL('image/png');
+      const r = await fetch('/save_drawing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:dataUrl})});
+      if(!r.ok){const e=await r.json().catch(()=>({error:'Error'}));msg.textContent='Error: '+(e.error||'Unknown');return}
+      const blob = await r.blob();
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='drawing.png';a.click();
+      msg.textContent='Downloaded.';
+    }
+
+    setTool('pen');
+  </script>
+</body>
+</html>
